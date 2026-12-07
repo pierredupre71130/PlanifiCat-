@@ -13,8 +13,9 @@
 <body>
 <header class="topbar no-print">
   <div class="topbar-inner">
-    <span class="logo">
-      <svg class="cat-logo" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+    <span class="logo" id="logoBtn" role="button" tabindex="0" title="Changer la photo du chat">
+      <img class="cat-photo" id="catPhotoImg" alt="Photo du chat" hidden />
+      <svg class="cat-logo" id="catLogoSvg" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
         <path d="M12 4 L20 17 L11.5 19 Z" />
         <path d="M36 4 L28 17 L36.5 19 Z" />
         <circle cx="24" cy="27" r="16" />
@@ -64,6 +65,17 @@
         touche que si le médecin donne une consigne différente (un autre
         écart toléré, une autre marge...).
       </p>
+      <div class="field-row photo-row">
+        <strong>🐱 Photo du chat</strong>
+        <div class="buttons-row">
+          <label class="btn secondary file-btn">
+            Choisir une photo
+            <input type="file" id="catPhotoInput" accept="image/*" hidden />
+          </label>
+          <button class="btn secondary" id="catPhotoRemove" type="button" hidden>Retirer la photo</button>
+        </div>
+        <p class="hint">La photo s'affiche en haut de l'écran. Elle reste sur ce téléphone (elle n'est pas incluse dans la sauvegarde de tes données).</p>
+      </div>
       <div class="field-row">
         <label for="toleranceInput">Tolérance autour de 12h (± minutes)</label>
         <input type="number" id="toleranceInput" min="0" max="180" step="5" value="60" />

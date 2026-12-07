@@ -455,3 +455,9 @@ main {
 }
 
 #pasteData { width: 100%; box-sizing: border-box; font: inherit; padding: 8px; border-radius: 8px; border: 1px solid var(--border, #bbb); background: var(--surface, #fff); color: inherit; }
+
+/* Photo du chat dans l'en-tête */
+.logo { cursor: pointer; overflow: hidden; }
+.logo.has-photo { width: 3.4rem; height: 3.4rem; border: 2px solid rgba(255, 255, 255, 0.7); }
+.cat-photo { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo-row { flex-direction: column; align-items: stretch; gap: 0.5rem; }

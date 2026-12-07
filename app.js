@@ -7,7 +7,7 @@
   // À incrémenter à chaque déploiement (voir l'enregistrement du service
   // worker plus bas) : force une URL différente pour service-worker.js à
   // chaque version, pour éviter qu'il reste bloqué en cache.
-  const APP_VERSION = '13';
+  const APP_VERSION = '14';
 
   // Toutes les dates sont manipulées en UTC pur (Date.UTC / getUTCDate...)
   // pour éviter tout décalage lié au fuseau horaire local : mélanger une
@@ -1062,6 +1062,71 @@
       showCopyStatus('error', 'Texte non reconnu : il faut copier tout le texte, du premier au dernier caractère.');
     }
   });
+
+  // --- Photo du chat ---
+  // Stockée à part (pas dans les données de suivi) : elle ne grossit ni les
+  // sauvegardes ni la synchro, et n'a pas d'impact sur les mesures.
+  const PHOTO_KEY = 'planificat-cat-photo';
+  const catPhotoImg = document.getElementById('catPhotoImg');
+  const catLogoSvg = document.getElementById('catLogoSvg');
+  const logoBtn = document.getElementById('logoBtn');
+  const catPhotoInput = document.getElementById('catPhotoInput');
+  const catPhotoRemove = document.getElementById('catPhotoRemove');
+
+  function readPhoto() {
+    try { return localStorage.getItem(PHOTO_KEY) || ''; } catch (e) { return ''; }
+  }
+  function applyPhoto() {
+    const data = readPhoto();
+    if (data) catPhotoImg.src = data; else catPhotoImg.removeAttribute('src');
+    catPhotoImg.hidden = !data;
+    catLogoSvg.style.display = data ? 'none' : '';
+    logoBtn.classList.toggle('has-photo', !!data);
+    catPhotoRemove.hidden = !data;
+  }
+  // Réduit la photo (carré centré 320 px) : une photo de téléphone fait
+  // plusieurs Mo, trop pour le stockage local.
+  function shrinkPhoto(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const size = 320;
+        const side = Math.min(img.naturalWidth, img.naturalHeight);
+        const sx = (img.naturalWidth - side) / 2;
+        const sy = (img.naturalHeight - side) / 2;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        canvas.getContext('2d').drawImage(img, sx, sy, side, side, 0, 0, size, size);
+        URL.revokeObjectURL(url);
+        resolve(canvas.toDataURL('image/jpeg', 0.85));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('image')); };
+      img.src = url;
+    });
+  }
+  catPhotoInput.addEventListener('change', async () => {
+    const file = catPhotoInput.files[0];
+    catPhotoInput.value = '';
+    if (!file) return;
+    try {
+      const data = await shrinkPhoto(file);
+      localStorage.setItem(PHOTO_KEY, data);
+      applyPhoto();
+    } catch (e) {
+      alert("Impossible d'utiliser cette photo. Essaie une autre image.");
+    }
+  });
+  catPhotoRemove.addEventListener('click', () => {
+    try { localStorage.removeItem(PHOTO_KEY); } catch (e) { /* ignoré */ }
+    applyPhoto();
+  });
+  logoBtn.addEventListener('click', () => catPhotoInput.click());
+  logoBtn.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); catPhotoInput.click(); }
+  });
+  applyPhoto();
 
   // --- Synchronisation GitHub ---
   // Les données sont stockées dans un fichier `data.json` d'un dépôt GitHub
