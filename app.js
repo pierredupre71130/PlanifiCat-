@@ -7,7 +7,7 @@
   // À incrémenter à chaque déploiement (voir l'enregistrement du service
   // worker plus bas) : force une URL différente pour service-worker.js à
   // chaque version, pour éviter qu'il reste bloqué en cache.
-  const APP_VERSION = '14';
+  const APP_VERSION = '15';
 
   // Toutes les dates sont manipulées en UTC pur (Date.UTC / getUTCDate...)
   // pour éviter tout décalage lié au fuseau horaire local : mélanger une
@@ -359,7 +359,9 @@
     const step = Number(state.settings.unitsStep) > 0 ? Number(state.settings.unitsStep) : 0.25;
     const max = Number(state.settings.unitsMax) > 0 ? Number(state.settings.unitsMax) : 4;
     const round = (x) => Math.round(x * 1000) / 1000;
-    const values = [];
+    // 0 = injection non faite (par exemple en hypoglycémie) ; le tiret '—'
+    // veut dire "pas renseigné". Les deux sont différents à l'affichage.
+    const values = [0];
     for (let i = 1; round(i * step) <= max; i++) values.push(round(i * step));
     // Une valeur déjà saisie qui sort de la liste actuelle (pas ou maximum
     // changés depuis) reste affichée, pour ne jamais perdre une donnée.
