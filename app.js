@@ -7,7 +7,7 @@
   // À incrémenter à chaque déploiement (voir l'enregistrement du service
   // worker plus bas) : force une URL différente pour service-worker.js à
   // chaque version, pour éviter qu'il reste bloqué en cache.
-  const APP_VERSION = '11';
+  const APP_VERSION = '12';
 
   // Toutes les dates sont manipulées en UTC pur (Date.UTC / getUTCDate...)
   // pour éviter tout décalage lié au fuseau horaire local : mélanger une
@@ -42,6 +42,8 @@
         tolerance: 60,
         marginMin: 5,
         defaultTime: '06:25',
+        unitsStep: 0.25, // pas de la liste des unités d'insuline
+        unitsMax: 4, // maximum de la liste des unités d'insuline
         anchorEnabled: false,
         anchor: { date: todayISO(), time: '06:25' },
         avoidNightEnabled: true,
@@ -354,8 +356,18 @@
     noneOpt.value = '';
     noneOpt.textContent = '—';
     select.appendChild(noneOpt);
-    for (let i = 1; i <= 16; i++) {
-      const v = i / 2; // 0.5, 1, 1.5, ... 8
+    const step = Number(state.settings.unitsStep) > 0 ? Number(state.settings.unitsStep) : 0.25;
+    const max = Number(state.settings.unitsMax) > 0 ? Number(state.settings.unitsMax) : 4;
+    const round = (x) => Math.round(x * 1000) / 1000;
+    const values = [];
+    for (let i = 1; round(i * step) <= max; i++) values.push(round(i * step));
+    // Une valeur déjà saisie qui sort de la liste actuelle (pas ou maximum
+    // changés depuis) reste affichée, pour ne jamais perdre une donnée.
+    if (value != null && value !== '' && !values.includes(Number(value))) {
+      values.push(Number(value));
+      values.sort((x, y) => x - y);
+    }
+    for (const v of values) {
       const opt = document.createElement('option');
       opt.value = String(v);
       opt.textContent = String(v);
@@ -875,6 +887,8 @@
   const toleranceInput = document.getElementById('toleranceInput');
   const marginInput = document.getElementById('marginInput');
   const defaultTimeInput = document.getElementById('defaultTimeInput');
+  const unitsStepInput = document.getElementById('unitsStepInput');
+  const unitsMaxInput = document.getElementById('unitsMaxInput');
   const anchorEnabled = document.getElementById('anchorEnabled');
   const anchorInputs = document.getElementById('anchorInputs');
   const anchorDate = document.getElementById('anchorDate');
@@ -888,6 +902,8 @@
     toleranceInput.value = state.settings.tolerance;
     marginInput.value = state.settings.marginMin;
     defaultTimeInput.value = state.settings.defaultTime;
+    unitsStepInput.value = String(state.settings.unitsStep);
+    unitsMaxInput.value = state.settings.unitsMax;
     anchorEnabled.checked = !!state.settings.anchorEnabled;
     anchorInputs.hidden = !state.settings.anchorEnabled;
     anchorDate.value = state.settings.anchor.date;
@@ -915,6 +931,18 @@
     state.settings.defaultTime = defaultTimeInput.value;
     saveState();
     recompute();
+  });
+  unitsStepInput.addEventListener('change', () => {
+    state.settings.unitsStep = Number(unitsStepInput.value) || 0.25;
+    saveState();
+    renderAll();
+  });
+  unitsMaxInput.addEventListener('change', () => {
+    const v = Number(String(unitsMaxInput.value).replace(',', '.'));
+    state.settings.unitsMax = v > 0 ? v : 4;
+    unitsMaxInput.value = state.settings.unitsMax;
+    saveState();
+    renderAll();
   });
   anchorEnabled.addEventListener('change', () => {
     state.settings.anchorEnabled = anchorEnabled.checked;
