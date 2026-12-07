@@ -26,8 +26,22 @@ jobs:
           npm ci
           npm run sync
 
+      - name: Préparer la clé de signature (si elle est fournie)
+        env:
+          KEYSTORE_B64: ${{ secrets.PLANIFICAT_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/planificat.keystore"
+            echo "PLANIFICAT_KEYSTORE=$RUNNER_TEMP/planificat.keystore" >> "$GITHUB_ENV"
+            echo "Clé de signature stable utilisée."
+          else
+            echo "Pas de clé fournie : clé de débogage temporaire."
+          fi
+
       - name: Construire l'APK
         working-directory: android
+        env:
+          PLANIFICAT_KEY_PASSWORD: ${{ secrets.PLANIFICAT_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon

@@ -16,6 +16,20 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Clé de signature stable, fournie par GitHub (secrets du dépôt) : sans elle
+    // chaque APK aurait une signature différente et Android refuserait de le
+    // mettre à jour par-dessus la version installée. Sans ces variables
+    // (construction sur un PC), la clé de débogage habituelle est utilisée.
+    signingConfigs {
+        if (System.getenv('PLANIFICAT_KEYSTORE')) {
+            debug {
+                storeFile file(System.getenv('PLANIFICAT_KEYSTORE'))
+                storePassword System.getenv('PLANIFICAT_KEY_PASSWORD')
+                keyAlias 'planificat'
+                keyPassword System.getenv('PLANIFICAT_KEY_PASSWORD')
+            }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled false
