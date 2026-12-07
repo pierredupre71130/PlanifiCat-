@@ -7,7 +7,7 @@
   // À incrémenter à chaque déploiement (voir l'enregistrement du service
   // worker plus bas) : force une URL différente pour service-worker.js à
   // chaque version, pour éviter qu'il reste bloqué en cache.
-  const APP_VERSION = '12';
+  const APP_VERSION = '13';
 
   // Toutes les dates sont manipulées en UTC pur (Date.UTC / getUTCDate...)
   // pour éviter tout décalage lié au fuseau horaire local : mélanger une
@@ -1016,7 +1016,10 @@
     copyStatusEl.textContent = msg;
   }
   document.getElementById('copyDataBtn').addEventListener('click', async () => {
-    const text = JSON.stringify(buildExportPayload());
+    // Encodé en base64 : une suite de lettres et de chiffres qu'aucune
+    // messagerie ne peut abîmer (certaines remplacent ":[" par un smiley,
+    // transforment les guillemets, ou coupent les lignes).
+    const text = 'PLANIFICAT1:' + utf8ToB64(JSON.stringify(buildExportPayload()));
     try {
       await navigator.clipboard.writeText(text);
       showCopyStatus('ok', 'Données copiées. Colle-les dans un message que tu t’envoies.');
@@ -1028,10 +1031,26 @@
       showCopyStatus('busy', 'Copie automatique impossible : le texte est dans la case, sélectionne-le et copie-le.');
     }
   });
+  // Accepte le nouveau format (PLANIFICAT1:...) et les anciens textes JSON,
+  // y compris abîmés par une messagerie (smiley à la place de ":[",
+  // guillemets typographiques, espaces ou retours à la ligne ajoutés).
+  function parsePastedData(raw) {
+    let t = String(raw).trim();
+    const k = t.indexOf('PLANIFICAT1:');
+    if (k >= 0) {
+      const b64 = t.slice(k + 12).replace(/[^A-Za-z0-9+/=]/g, '');
+      return JSON.parse(b64ToUtf8(b64));
+    }
+    t = t.replace(/\u{1F641}|\u{2639}\uFE0F?|\u{1F61F}/gu, ':[').replace(/[\u201C\u201D]/g, '"');
+    const i = t.indexOf('{');
+    const j = t.lastIndexOf('}');
+    if (i >= 0 && j > i) t = t.slice(i, j + 1);
+    return JSON.parse(t);
+  }
   document.getElementById('pasteDataBtn').addEventListener('click', () => {
     const ta = document.getElementById('pasteData');
     try {
-      const parsed = JSON.parse(ta.value.trim());
+      const parsed = parsePastedData(ta.value);
       if (!parsed || typeof parsed !== 'object' || !parsed.days) throw new Error('format');
       applyRemotePayload(parsed);
       saveState();
